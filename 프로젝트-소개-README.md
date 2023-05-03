@@ -131,7 +131,8 @@
 ### 3️⃣ Paging 처리
 💬 *상품이 너무 많을 때는 페이지를 이용하여 깔끔하게 정리할 수 있습니다.*
 
-![paging](https://user-images.githubusercontent.com/124985978/235613141-0452b3fb-684a-44ea-8f4e-4ecf013c6361.png)
+![paging](https://user-images.githubusercontent.com/124985978/235826694-d612aa17-4b4a-4d1d-afa2-fa3ffe42240f.png)
+
 
 - 페이지를 숫자를 눌러 편하게 이동할 수 있습니다.
 
@@ -148,10 +149,9 @@
 ### 4️⃣ 검색 기능
 💬 *찾고싶은 상품이 있을 때 검색기능을 이용하여 쉽게 찾을 수 있습니다.*
 
-![search](https://user-images.githubusercontent.com/124985978/235613369-db8671dd-b0c0-4770-8dcc-51f240d8c319.png)
+![search](https://user-images.githubusercontent.com/124985978/235826706-d6cc388b-021c-49fd-93d6-dd9ca7df0ec6.png)
 
-
-- 페이지가 너무 많아서 상품을 찾기 힘들 때 검색 기능을 이용할 수 있습니다.
+- 페이지가 너무 많아 상품을 찾기 힘들 때 검색 기능을 이용할 수 있습니다.
 
 <details>
 <summary> 👉🏻   </summary>
