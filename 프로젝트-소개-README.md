@@ -92,11 +92,17 @@
         <td>    <img width="400" src="https://user-images.githubusercontent.com/124985978/235808666-c693b8f0-5b68-4585-bc25-8d3b819a9b18.png"> </img></td>
    </tr>
 </table>
+<details>
+<summary> 👉🏻   </summary>
+  
+```java
 
+```
+</details>
 
 <br>
 
-### 3️⃣ 상품 구매 및 장바구니
+### 2️⃣ 상품 구매 및 장바구니
 💬 *내가 구매한 상품 리뷰 작성 및 삭제, 장바구니 담기가 가능합니다.*
 
 <table border="0" >
@@ -113,19 +119,16 @@
 - 관리자는 작성된 후기에 답글을 남길 수 있습니다.
 
 <details>
-<summary> 👉🏻 Source  </summary>
+<summary> 👉🏻   </summary>
   
-<pre>
-<code>
+```java
 
-</code>
-</pre>
-  
+```
 </details>
 
 <br>
 
-### 4️⃣ Paging 처리
+### 3️⃣ Paging 처리
 💬 *상품이 너무 많을 때는 페이지를 이용하여 깔끔하게 정리할 수 있습니다.*
 
 ![paging](https://user-images.githubusercontent.com/124985978/235613141-0452b3fb-684a-44ea-8f4e-4ecf013c6361.png)
@@ -133,19 +136,16 @@
 - 페이지를 숫자를 눌러 편하게 이동할 수 있습니다.
 
 <details>
-<summary> 👉🏻 Source  </summary>
+<summary> 👉🏻   </summary>
   
-<pre>
-<code>
+```java
 
-</code>
-</pre>
-  
+```
 </details>
 
 <br>
 
-### 5️⃣ 검색 기능
+### 4️⃣ 검색 기능
 💬 *찾고싶은 상품이 있을 때 검색기능을 이용하여 쉽게 찾을 수 있습니다.*
 
 ![search](https://user-images.githubusercontent.com/124985978/235613369-db8671dd-b0c0-4770-8dcc-51f240d8c319.png)
@@ -154,14 +154,35 @@
 - 페이지가 너무 많아서 상품을 찾기 힘들 때 검색 기능을 이용할 수 있습니다.
 
 <details>
-<summary> 👉🏻 Source  </summary>
+<summary> 👉🏻   </summary>
   
-<pre>
-<code>
+```java
 
-</code>
-</pre>
+```
+</details>
+
+<br>
+
+### 5️⃣ 공지사항 및 FAQ
+💬 *서비스를 이용하는 클라이언트의 편의성을 위한 카테고리입니다.*
+
+<table border="0" >
+    <tr>
+        <td>    <img width="400" src="https://user-images.githubusercontent.com/124985978/235826210-08287157-7f48-4fa4-a3d5-98bc646db9bd.png"> </img></td>
+        <td>    <img width="400" src="https://user-images.githubusercontent.com/124985978/235826302-08393b31-762d-4989-b116-27990bd31fce.png"> </img></td>
+   </tr>
+</table>
+
+- 클라이언트의 궁금한 점을 바로 해소 시킬 수 있는 FAQ 카테고리가 있습니다.
+  - 관리자가 클라이언트에게 공지할 수 있는 공지사항 카테고리가 있습니다.
+
+
+<details>
+<summary> 👉🏻   </summary>
   
+```java
+
+```
 </details>
 
 ## 🚀 합성 이미지
