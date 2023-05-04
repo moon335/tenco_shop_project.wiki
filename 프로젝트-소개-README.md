@@ -382,63 +382,7 @@
 	}
 ```
 </details>
-<details>
-<summary> 👉🏻  user.xml 로그인 </summary>
-  
-```java
-        <select id="findByLoginDto" resultType="com.tenco.tencoshop.repository.model.User">
-		select * from user_tb
-		where username=#{username}
-	</select>
-```
-</details>
-<details>
-<summary> 👉🏻 user.xml 회원가입 </summary>
-  
-```java
-        <select id="findDuplicatedId" resultType="int">
-		select count(*) from user_tb
-		where username = #{username}
-	</select>
-```
-</details>
-<details>
-<summary> 👉🏻 user.xml 회원 정보 이미지 수정 </summary>
-  
-```java
-        <update id="updateUserInfoImage">
-		update user_tb set
-		image=#{image}
-		where id=#{id}
-	</update>
-```
-</details>
-<details>
-<summary> 👉🏻 user.xml 회원 정보 수정 </summary>
-  
-```java
-	<update id="updateUserInfo">
-		update user_tb set
-		email=#{email},
-		password=#{password},
-		last_name=#{lastName},
-		tel=#{tel}
-		where id=#{id}
-	</update>
-```
-</details>
-<details>
-<summary> 👉🏻 user.xml 회원 탈퇴 </summary>
-  
-```java
-	<update id="deleteUser">
-		update user_tb set
-		withdraw = 0,
-		username=#{id}000
-		where id = #{id}
-	</update>
-```
-</details>
+
 
 <br>
 
