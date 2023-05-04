@@ -191,7 +191,7 @@
 ```
 </details>
 <details>
-<summary> 👉🏻 UserController.jsp 회원정보 수정  </summary>
+<summary> 👉🏻 UserController.jsp 회원정보 수정 및 이미지 수정  </summary>
   
 ```java
         // 내 정보 수정 화면 들어가기
@@ -401,8 +401,490 @@
   - 구매확정을 누르면 배송 상태가 배송 완료로 변경됩니다.
   - 장바구니에 담은 상품은 바로 구매가 가능합니다.
 - 관리자는 작성된 후기에 답글을 남길 수 있습니다.
+<details>
+<summary> 👉🏻 CartController.jsp </summary>
+  
+```java
+/**
+    * @param model
+    * @return 장바구니 페이지
+    */
+   @GetMapping("/list")
+   public String cart(Model model) {
+      
+	   LoginResponseDto principal = (LoginResponseDto)session.getAttribute(Define.PRINCIPAL);
+	   User loginUser = userService.readUserByUsername(principal.getUsername());
+      // 서비스 부르기
+      List<CartResponseDto> cartList = cartService.readCartByUserId(loginUser.getId());
+      // 주문 목록 페이지로 넘기기
+      model.addAttribute("cartList", cartList);
+      model.addAttribute("user", loginUser);
+      return "/product/cart";
+   }
+   
+   @PostMapping("/addCart")
+   public String addCart(String size, String modelNumber) {
+	   // 세션에서 로그인 유저 정보 받아와서 처리
+	   LoginResponseDto principal = (LoginResponseDto)session.getAttribute(Define.PRINCIPAL);
+	   // 서비스 불러서 insert 처리
+	   cartService.createCart(size, modelNumber, principal.getUsername());
+	   
+	   return "/cart/list";
+   }
+   
+   @GetMapping("/delete/{cartId}")
+   public String deleteOne(@PathVariable Integer cartId) {
+	   // 삭제 처리
+	   cartService.deleteCart(cartId);
+	   return "redirect:/cart/list";
+   }
+```
+</details>
+<details>
+<summary> 👉🏻 CartService.jsp </summary>
+  
+```java
+ @Transactional
+   public List<CartResponseDto> readCartByUserId(Integer principalId) {
+      
+      List<CartResponseDto> cartList = cartRepository.findByUserId(principalId);
+      
+      return cartList;
+   }
+   
+   @Transactional
+   public void createCart(String size, String modelNumber, String username) {
+	   
+	 User targetUser = userRepository.findByUsername(username);
+	 
+	 Size targetSize = sizeRepository.findByName(size);
+	 
+	 Product targetProduct = productRepository.findProductByModelNumberAndSizeId(modelNumber, targetSize.getId());
+	 
+	 int resultRow = cartRepository.insert(targetUser.getId(), targetProduct.getId(), targetSize.getId());
+	 if(resultRow != 1) {
+		 System.out.println("장바구니 등록 실패");
+	 }
+   } 
+   
+   // 장바구니에서 삭제 처리
+   @Transactional
+   public void deleteCart(Integer cartId) {
+	   int resultRow = cartRepository.delete(cartId);
+	   if(resultRow != 1) {
+		   System.out.println("장바구니 삭제 실패");
+	   }
+   }
+   
+   @Transactional
+   public Cart readCartById(Integer cartId) {
+	   Cart cart = cartRepository.findById(cartId);
+	   return cart;
+   }
+```
+</details>
+<details>
+<summary> 👉🏻 OrderController.jsp </summary>
+  
+```java
+@GetMapping("/purchase")
+	public String orderPage(HttpServletRequest request, Model model) {
+		// 세션에서 아이디 가져오기
+		LoginResponseDto principal = (LoginResponseDto)session.getAttribute(Define.PRINCIPAL);
+		// 쿠키에서 구매자가 선택한 사이즈와 상품 가져오기
+		String sizeName = "";
+		String prodId = "";
+		String modelNumber = "";
+		Cookie[] cookies = request.getCookies();
+		if(cookies != null) {
+			for(Cookie c : cookies) {
+				if(c.getName().equals("size")) {
+					sizeName = c.getValue();
+				} else if (c.getName().equals("product")) {
+					prodId = c.getValue();
+				} else if (c.getName().equals("modelNumber")) {
+					modelNumber = c.getValue();
+				}
+			}
+		}
+		User loginUser = userService.readUserByUsername(principal.getUsername());
+		ProductResponseDto responseProduct = productService.readProductByModelNumberAndSize(modelNumber, sizeName);
+		model.addAttribute("product", responseProduct);
+		model.addAttribute("loginUser", loginUser);
+			
+		return "/product/order";
+	}
+	
+	@GetMapping("/goPurchase")
+	public String gotoOrderPage() {
+		return "redirect:/order/purchase";
+	}
+	
+	@GetMapping("/purchase/{cartId}")
+	public String orderPage(@PathVariable Integer cartId, Model model) {
+		Cart responseCart = cartService.readCartById(cartId);
+		ProductResponseDto responseProduct = productService.readProductById(responseCart.getProdId());
+		User responseUser = userService.readUserByUserId(responseCart.getUserId());
+		model.addAttribute("cart", responseCart);
+		model.addAttribute("product", responseProduct);
+		model.addAttribute("loginUser", responseUser);
+		
+		return "/product/order";
+	}
+	
+	@PostMapping("/purchase")
+	public void purchase(String size, Integer prodId, String modelNumber, HttpServletResponse response) {
+		Cookie sizeCookie = new Cookie("size", size);
+		sizeCookie.setMaxAge(60 * 60); // 1시간 쿠키 유지
+		Cookie prodCookie = new Cookie("product", prodId + "");
+		prodCookie.setMaxAge(60 * 60); // 1시간 쿠키 유지
+		Cookie modelNumCookie = new Cookie("modelNumber", modelNumber);
+		prodCookie.setMaxAge(60 * 60); // 1시간 쿠키 유지
+		response.addCookie(sizeCookie);
+		response.addCookie(prodCookie);
+		response.addCookie(modelNumCookie);
+	}
+	
+	@PostMapping("/input-order")
+	public String inputOrder(OrderRequestDto orderRequestDto, Model model) {
+		LoginResponseDto principal = (LoginResponseDto)session.getAttribute(Define.PRINCIPAL);
+		orderService.createOrder(orderRequestDto, principal.getUsername());
+		User user = userService.readUserByUsername(principal.getUsername());
+		OrderCompleteDto order = orderService.readByUserIdLimitOne(user.getId());
+		model.addAttribute("order", order);
+		
+		return "/product/orderComplete";
+	}
+	
+	// 구매 확정 기능 
+	@GetMapping("/updateDeliveryStatus")
+	public String updateDeliveryStatus(@RequestParam Integer id) {
+		orderService.updateDeliveryStatus(id);
+		return "redirect:/user/myinfoProc?currentPage=1&begin=0&range=5";
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 OrderService.jsp </summary>
+  
+```java
+@Transactional
+	public void createOrder(OrderRequestDto orderRequestDto, String username) {
+		if (orderRequestDto.getCartId() != null) {
+			Cart inputCart = cartRepository.findById(orderRequestDto.getCartId());
+			User user = userRepository.findByUsername(username);
+			int userId = user.getId();
+			orderRequestDto.setCartId(inputCart.getId());
+			orderRequestDto.setUserId(userId);
+		} else {
+			User user = userRepository.findByUsername(username);
+			int userId = user.getId();
+			orderRequestDto.setUserId(userId);
+		}
+		int resultRow = orderRepository.insertOrder(orderRequestDto);
+		if (resultRow != 1) {
+			System.out.println("구매 실패");
+		}
+	}
 
+	/**
+	 * 구매확정기능
+	 * @param id
+	 * @return
+	 */
+	@Transactional
+	public int updateDeliveryStatus(Integer id) {
+		int result = orderRepository.updateDeliveryStatus(id);
+		if (result == 0) {
+			System.out.println("구매 확정 실패 ");
+		}
+		return result;
+	}
+	
+	@Transactional
+	public Order readById(Integer id) {
+		Order orderEntity = orderRepository.findById(id);
+		return orderEntity;
+	}
 
+	// 구매 확인 페이지
+	@Transactional
+	public OrderCompleteDto readByUserIdLimitOne(Integer userId) {
+		OrderCompleteDto orderEntity = orderRepository.findByUserIdLimitOne(userId);
+		return orderEntity;
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 ReviewController.jsp </summary>
+  
+```java
+// 리뷰 게시물 조회 기능
+	@GetMapping("/style")
+	public String styleOrder(@RequestParam(name = "type", defaultValue = "orderByRecent", required = false) String type,
+			Model model) {
+		List<ReviewResponseDto> reviewList = reviewService.readReviewByType(type);
+		List<ReviewCategory> reviewCategoryList = reviewCategoryService.readCategorys();
+
+		// 리뷰 게시물 조회 기능
+		model.addAttribute("reviewList", reviewList);
+		// 리뷰 카테고리
+		model.addAttribute("reviewCategoryList", reviewCategoryList);
+
+		return "/review/style";
+	}
+
+	// 상품 카테고리 별 출력
+	@GetMapping("/prod-category/{reviewCategoryId}")
+	public String categoryProd(Model model, @PathVariable Integer reviewCategoryId) {
+		List<ReviewResponseDto> reviewList = reviewService.readReviewByProdId(reviewCategoryId);
+		List<ReviewCategory> reviewCategoryList = reviewCategoryService.readCategorys();
+
+		model.addAttribute("reviewList", reviewList);
+		model.addAttribute("reviewCategoryList", reviewCategoryList);
+
+		return "/review/style";
+	}
+
+	// 리뷰 상세 페이지
+	@GetMapping("/detail/{id}")
+	public String style(Model model, @PathVariable Integer id) {
+		List<ReviewCategory> reviewCategoryList = reviewCategoryService.readCategorys();
+		ReviewResponseDto review = reviewService.readDetailById(id);
+		
+		LoginResponseDto principal = (LoginResponseDto) session.getAttribute(Define.PRINCIPAL);
+		if (principal != null) {
+			User user = userService.readUserByUsername(principal.getUsername());
+			Liketo heart = liketoService.readByUserIdAndReviewId(user.getId(), id);
+			model.addAttribute("heart", heart);
+			model.addAttribute("reviewCategoryList", reviewCategoryList);
+			model.addAttribute("review", review);
+			
+		} else {
+			model.addAttribute("reviewCategoryList", reviewCategoryList);
+			model.addAttribute("review", review);
+			model.addAttribute("heart", null);
+		}
+		
+		return "/review/detail";
+	}
+
+	// myInfo의 내 후기로 들어가기
+	@GetMapping("/myReview")
+	public String myReview(Model model) {
+		// list 받아야 됨 id
+		LoginResponseDto principal = (LoginResponseDto) session.getAttribute(Define.PRINCIPAL);
+
+		List<ReviewResponseDto> reviewList = reviewService.findMyReviewByUserName(principal.getUsername());
+		if (reviewList.isEmpty()) {
+			model.addAttribute("reviewList", null);
+		} else {
+			model.addAttribute("reviewList", reviewList);
+		}
+
+		return "/review/myReview";
+	}
+
+	// 후기 작성 페이지로 이동
+	@GetMapping("/reviewInsert/{orderId}")
+	public String reviewInsert(Model model, @PathVariable Integer orderId) {
+
+		ProductResponseDtoForReview product = reviewService.readByOrderId(orderId);
+		List<ReviewCategory> reviewCategoryList = reviewCategoryService.readCategorys();
+
+		model.addAttribute("product", product);
+		model.addAttribute("orderId", orderId);
+		model.addAttribute("reviewCategoryList", reviewCategoryList);
+
+		return "/review/reviewInsert";
+	}
+
+	// 후기 올리는 기능
+	@PostMapping("/reviewInsert-proc")
+	public String reviewInsertProc(ReviewRequestDto reviewRequestDto, BindingResult bindingResult) {
+		
+		LoginResponseDto principal = (LoginResponseDto) session.getAttribute(Define.PRINCIPAL);
+		
+		MultipartFile file = reviewRequestDto.getFile();
+		if (file.isEmpty() == false) {
+			
+			if (file.getSize() > Define.MAX_FILE_SIZE) {
+				throw new CustomRestfullException("파일 크기가 50MB 이상일 수 없습니다.", HttpStatus.BAD_REQUEST);
+			}
+
+			try {
+				String saveDirectory = Define.UPLOAD_DIRECTORY;
+				File dir = new File(saveDirectory);
+
+				if (dir.exists() == false) {
+					dir.mkdirs();
+				}
+
+				UUID uuid = UUID.randomUUID();
+				String fileName = uuid + "_" + file.getOriginalFilename();
+				String uploadPath = Define.UPLOAD_DIRECTORY + File.separator + fileName;
+
+				File destiination = new File(uploadPath);
+				file.transferTo(destiination);
+
+				reviewRequestDto.setOriginFileName(file.getOriginalFilename());
+				reviewRequestDto.setUploadFileName(fileName);
+			} catch (Exception e) {
+				System.out.println("파일 업로드 오류");
+			}
+		}
+		
+		if(reviewRequestDto.getOriginFileName() == null || reviewRequestDto.getOriginFileName().isEmpty()) {
+			throw new CustomRestfullException("사진을 첨부해주세요", HttpStatus.BAD_REQUEST);
+		}
+		// orderId 기반으로 상품 id 검색
+		Order responseOrder = orderService.readById(reviewRequestDto.getOrderId());
+		reviewRequestDto.setProdId(responseOrder.getProductId());
+		reviewService.createReview(principal.getUsername(), reviewRequestDto);
+		return "redirect:/user/myinfoProc?currentPage=1&begin=0&range=5";
+	}
+
+	// 내 리뷰 수정페이지로 이동
+	@GetMapping("/reviewUpdate/{id}")
+	public String reviewUpdate(Model model, @PathVariable Integer id) {
+		List<ReviewCategory> reviewCategoryList = reviewCategoryService.readCategorys();
+		model.addAttribute("reviewCategoryList", reviewCategoryList);
+		model.addAttribute("reviewId", id);
+
+		return "/review/myReviewUpdate";
+	}
+
+	@PostMapping("/reviewUpdate-proc")
+	public String reviewUpdateProc(Model model, Integer id, ReviewRequestDto reviewRequestDto, BindingResult bindingResult) {
+		List<ReviewCategory> reviewCategoryList = reviewCategoryService.readCategorys();
+		MultipartFile file = reviewRequestDto.getFile();
+
+		if (file.isEmpty() == false) {
+
+			if (file.getSize() > Define.MAX_FILE_SIZE) {
+				throw new CustomRestfullException("파일 크기가 50MB 이상일 수 없습니다.", HttpStatus.BAD_REQUEST);
+			}
+
+			try {
+				String saveDirectory = Define.UPLOAD_DIRECTORY;
+				File dir = new File(saveDirectory);
+
+				if (dir.exists() == false) {
+					dir.mkdirs();
+				}
+
+				UUID uuid = UUID.randomUUID();
+				String fileName = uuid + "_" + file.getOriginalFilename();
+				String uploadPath = Define.UPLOAD_DIRECTORY + File.separator + fileName;
+
+				File destiination = new File(uploadPath);
+				file.transferTo(destiination);
+
+				reviewRequestDto.setOriginFileName(file.getOriginalFilename());
+				reviewRequestDto.setUploadFileName(fileName);
+			} catch (Exception e) {
+				System.out.println("파일 업로드 오류");
+			}
+		}
+		
+		if(reviewRequestDto.getOriginFileName() == null || reviewRequestDto.getOriginFileName().isEmpty()) {
+			throw new CustomRestfullException("사진을 첨부해주세요", HttpStatus.BAD_REQUEST);
+		}
+		reviewService.updateMyReviewById(id, reviewRequestDto);
+		model.addAttribute("reviewCategoryList", reviewCategoryList);
+
+		return "redirect:/review/myReview";
+	}
+
+	// 리뷰 삭제 기능
+	@GetMapping("/delete/{id}")
+	public String delete(@PathVariable Integer id) {
+		reviewService.deleteMyReviewById(id);
+
+		return "redirect:/review/myReview";
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 ReviewService.jsp </summary>
+  
+```java
+// 최신순, 인기순 기능
+	public List<ReviewResponseDto> readReviewByType(String type) {
+		List<ReviewResponseDto> list = reviewRepository.findByType(type);
+		return list;
+	}
+
+	// 리뷰 카테고리 아이디 기반 게시물 출력
+	public List<ReviewResponseDto> readReviewByProdId(Integer reviewCategoryId) {
+		List<ReviewResponseDto> list = reviewRepository.findByProdCategoryId(reviewCategoryId);
+		return list;
+	}
+
+	// id 기반 상세 페이지 출력
+	public ReviewResponseDto readDetailById(Integer id) {
+		ReviewResponseDto reviewDto = reviewRepository.findDetailById(id);
+		return reviewDto;
+	}
+
+	// userId 기반 리뷰 페이지 출력
+	public ReviewResponseDto readReviewByUserId(Integer userId) {
+		ReviewResponseDto reviewDto = reviewRepository.findReviewByUserId(userId);
+		return reviewDto;
+	}
+
+	// 리뷰 작성 페이지에 넘길 상품 정보 조회 기능
+	@Transactional
+	public ProductResponseDtoForReview readByOrderId(Integer orderId) {
+		Integer prodId = reviewRepository.findByOrderId(orderId);
+		ProductResponseDtoForReview product = productRepository.findProductById(prodId);
+		return product;
+	}
+
+	@Transactional
+	public void createReview(String username, ReviewRequestDto reviewRequestDto) {
+		User user = userRepository.findByUsername(username);
+		reviewRequestDto.setUserId(user.getId());
+		int resultCnt = reviewRepository.insertReview(reviewRequestDto);
+		if (resultCnt != 1) {
+			System.out.println("insert 실패");
+		}
+	}
+
+	public List<ReviewResponseDto> findReviewByUsername(String userName) {
+		List<ReviewResponseDto> list = reviewRepository.findReviewListByUserName(userName);
+
+		return list;
+	}
+
+	// userName 기반 내 리뷰 확인하기
+	@Transactional
+	public List<ReviewResponseDto> findMyReviewByUserName(String userName) {
+
+		List<ReviewResponseDto> list = reviewRepository.findMyReviewByUserName(userName);
+		return list;
+	}
+
+	// 리뷰 삭제 기능
+	public void deleteMyReviewById(Integer id) {
+		int resultCnt = reviewRepository.deleteMyReviewById(id);
+
+		if (resultCnt != 1) {
+			System.out.println("리뷰 삭제 실패");
+		}
+
+	}
+
+	@Transactional
+	public void updateMyReviewById(Integer id, ReviewRequestDto reviewRequestDto) {
+		int resultCnt = reviewRepository.updateMyReviewById(reviewRequestDto);
+
+		if (resultCnt != 1) {
+			System.out.println("리뷰 수정 실패");
+		}
+	}
+```
+</details>
 <br>
 
 ### 3️⃣ Paging 처리
