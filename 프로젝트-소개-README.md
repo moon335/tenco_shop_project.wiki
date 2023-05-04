@@ -999,6 +999,351 @@ body {
 
 ```
 </details>
+<details>
+<summary> 👉🏻 UserController.jsp 로그인  </summary>
+  
+```java
+        @GetMapping("/sign-in")
+	public String signIn() {
+
+		return "user/login";
+	}
+
+	// 로그인
+	@PostMapping("/sign-in")
+	public String signInProc(@Valid LoginResponseDto loginResponseDto, BindingResult bindingResult) {
+
+		LoginResponseDto principal = userService.readUser(loginResponseDto);
+		if (principal.getRole().equals("admin")) {
+			principal.setPassword(loginResponseDto.getPassword());
+			session.setAttribute(Define.PRINCIPAL, principal);
+			return "redirect:/admin/admin?currentPage=1&begin=0&range=5";
+		}
+		principal.setPassword(loginResponseDto.getPassword());
+		session.setAttribute(Define.PRINCIPAL, principal);
+		return "redirect:/main";
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 UserController.jsp 회원가입  </summary>
+  
+```java
+        // 회원가입
+	@GetMapping("/sign-up")
+	public String signUp() {
+
+		return "user/join";
+	}
+
+	@PostMapping("/sign-up")
+	public String signUpProc(@Valid JoinResponseDto joinResponseDto, BindingResult bindingResult) {
+
+		userService.createUser(joinResponseDto);
+
+		return "user/login";
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 UserController.jsp 회원탈퇴  </summary>
+  
+```java
+        // 회원탈퇴
+	@GetMapping("/withdraw")
+	public String withDraw() {
+
+		return "/user/delete";
+	}
+
+	// 진짜 회원탈퇴
+	@GetMapping("/realwithdrawal")
+	public String realwithDrawal() {
+
+		return "/user/realWithdrawal";
+	}
+
+	// 회원 탈퇴
+	@PostMapping("/withdraw")
+	public String withDrawProc(LoginResponseDto loginResponseDto) {
+		LoginResponseDto principal = (LoginResponseDto) session.getAttribute(Define.PRINCIPAL);
+		userService.userDelete(principal);
+		session.invalidate();
+		return "redirect:/main";
+	}
+	// 진짜 회원탈퇴
+	@PostMapping("/withdrawUser")
+	public String withDrawUserProc(LoginResponseDto principal) {
+		userService.userDelete(principal);
+		session.invalidate();
+		return "redirect:/admin/userList?currentPage=1&begin=0&range=8";
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 UserController.jsp 로그아웃  </summary>
+  
+```java
+        // 로그아웃
+	@GetMapping("/logout")
+	public String logout() {
+
+		session.invalidate();
+
+		return "redirect:/main";
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 UserController.jsp 회원정보 수정  </summary>
+  
+```java
+        // 내 정보 수정 화면 들어가기
+	@GetMapping("/myinfoEditor")
+	public String myInfoEditor(Integer userId, Model model) {
+		LoginResponseDto principal = (LoginResponseDto) session.getAttribute(Define.PRINCIPAL);
+		User user = userService.readUserInfo(principal.getId());
+		model.addAttribute("user", user);
+		user.getPassword();
+		return "/user/myInfoEditor";
+
+	}
+
+	// 내 정보 수정하기
+	@PostMapping("/myinfoupdate")
+	public String myInfoUpdate(@Valid UserInfoRequestDto userInfoRequestDto, BindingResult bindingResult) {
+		LoginResponseDto principal = (LoginResponseDto) session.getAttribute(Define.PRINCIPAL);
+		userService.updateUserInfo(userInfoRequestDto, principal.getId());
+		if (principal.getPassword().equals(userInfoRequestDto.getPassword()) == false) {
+			session.invalidate();
+			return "redirect:/user/sign-in";
+		}
+
+		return "redirect:/user/myinfoEditor";
+	}
+
+	// 내정보 이미지 넣기
+	@PostMapping("/myinfoupdateimage")
+	public String myInfoImageUpdate(UserInfoRequestDto userInfoRequestDto) {
+		// 이미지넣기
+		MultipartFile file = userInfoRequestDto.getFile();
+		if (file.isEmpty() == false) {
+
+			if (file.getSize() > Define.MAX_FILE_SIZE) {
+				throw new CustomRestfullException("파일 크기가 너무 큽니다.", HttpStatus.BAD_REQUEST);
+			}
+			try {
+				String saveDirectory = Define.UPLOAD_DIRECTORY;
+
+				File dir = new File(saveDirectory);
+				if (dir.exists() == false) {
+					dir.mkdirs();
+				}
+				UUID uuid = UUID.randomUUID();
+				String fileName = uuid + "_" + file.getOriginalFilename();
+				String uploadPath = Define.UPLOAD_DIRECTORY + File.separator + fileName;
+				File destination = new File(uploadPath);
+				file.transferTo(destination);
+
+				userInfoRequestDto.setOriginFileName(file.getOriginalFilename());
+				userInfoRequestDto.setUploadFileName(fileName);
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
+			LoginResponseDto principal = (LoginResponseDto) session.getAttribute(Define.PRINCIPAL);
+			userService.updateUserInfoImage(userInfoRequestDto, principal.getId());
+			User user = userService.readUserInfo(principal.getId());
+			principal.setImage(user.getImage());
+			return "redirect:/user/myinfoEditor";
+
+		}
+
+		return "redirect:/user/myinfoEditor";
+	}
+
+	// 내정보 이미지 삭제하기
+	@PostMapping("/userInfoDeleteimage")
+	public String userInfoDeleteimage(UserInfoRequestDto userInfoRequestDto) {
+		LoginResponseDto principal = (LoginResponseDto) session.getAttribute(Define.PRINCIPAL);
+		userService.updateUserInfoImage(userInfoRequestDto, principal.getId());
+		User user = userService.readUserInfo(principal.getId());
+		principal.setImage(null);
+		return "redirect:/user/myinfoEditor";
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 UserService.jsp 로그인 </summary>
+  
+```java
+        // 로그인
+	@Transactional
+	public LoginResponseDto readUser(LoginResponseDto loginResponseDto) {
+		User userEntity = userRepository.findByLoginDto(loginResponseDto);
+		if (userEntity == null) {
+			throw new CustomRestfullException("아이디 혹은 비밀번호가 틀렸습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		if (userEntity.getWithdraw() == 0) {
+			throw new CustomRestfullException("탈퇴한 아이디입니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		boolean isMatched = passwordEncoder.matches(loginResponseDto.getPassword(), userEntity.getPassword());
+		if (isMatched == false) {
+			throw new CustomRestfullException("아이디 혹은 비밀번호가 틀렸습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		LoginResponseDto dtoResult = new LoginResponseDto();
+		dtoResult.setId(userEntity.getId());
+		dtoResult.setUsername(userEntity.getUsername());
+		dtoResult.setPassword(userEntity.getPassword());
+		dtoResult.setImage(userEntity.getImage());
+		dtoResult.setRole(userEntity.getRole());
+		dtoResult.setWithdraw(userEntity.getWithdraw());
+
+		return dtoResult;
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 UserService.jsp 회원가입 </summary>
+  
+```java
+        // 회원가입
+	@Transactional
+	public void createUser(JoinResponseDto joinResponseDto) {
+		String rawPwd = joinResponseDto.getPassword();
+		String hashPwd = passwordEncoder.encode(rawPwd);
+		int resultAdmin = 0;
+		int result = 0;
+
+		// 중복체크 (count함수로 0이면 가입가능 1이면 가입불가능)
+		if (userRepository.findDuplicatedId(joinResponseDto.getUsername()) == 1) {
+			throw new CustomRestfullException("사용중인 아이디입니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+
+		joinResponseDto.setPassword(hashPwd);
+		if (joinResponseDto.getRole() == null || !joinResponseDto.getRole().isEmpty()) {
+			if (!joinResponseDto.getRole().equals("green")) {
+				throw new CustomRestfullException("관리자 비밀번호가 일치하지 않습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+			} else {
+				resultAdmin = userRepository.insertAdmin(joinResponseDto);
+			}
+		} else {
+			result = userRepository.insertUser(joinResponseDto);
+		}
+		if (result != 1 && resultAdmin == 0) {
+			throw new LoginException("회원가입 실패", HttpStatus.INTERNAL_SERVER_ERROR);
+		} else if (result == 1 && resultAdmin == 0) {
+		}
+	}
+```
+</details>
+<details>
+<summary> 👉🏻  UserService.jsp 회원 탈퇴 </summary>
+  
+```java
+        // 회원 탈퇴하기
+	@Transactional
+	public int userDelete(LoginResponseDto loginResponseDto) {
+		int result = userRepository.deleteUser(loginResponseDto);
+		if (result != 1) {
+			throw new LoginException("회원탈퇴에 실패하였습니다.", HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+		return result;
+	}
+```
+</details>
+<details>
+<summary> 👉🏻  UserService.jsp 회원 정보 수정 및 이미지 수정</summary>
+  
+```java
+        // myinfo에서 유저 이미지 update하기
+	@Transactional
+	public int updateUserInfoImage(UserInfoRequestDto userInfoRequestDto, Integer principalId) {
+		LoginResponseDto user = new LoginResponseDto();
+		user.setImage(userInfoRequestDto.getUploadFileName());
+		user.setId(principalId);
+		int result = userRepository.updateUserInfoImage(user);
+		if (result != 1) {
+			System.out.println("정보 수정에 실패하였습니다.");
+		}
+		return result;
+	}
+// myinfo에서 유저정보 update하기
+	@Transactional
+	public int updateUserInfo(UserInfoRequestDto userInfoRequestDto, Integer principalId) {
+		User user = new User();
+		user.setEmail(userInfoRequestDto.getEmail());
+		String rawPwd = userInfoRequestDto.getPassword();
+		String hashPwd = passwordEncoder.encode(rawPwd);
+		user.setPassword(hashPwd);
+		user.setLastName(userInfoRequestDto.getLastName());
+		user.setTel(userInfoRequestDto.getTel());
+		user.setId(principalId);
+		int result = userRepository.updateUserInfo(user);
+		if (result != 1) {
+			System.out.println("정보 수정에 실패하였습니다.");
+		}
+		return result;
+	}
+```
+</details>
+<details>
+<summary> 👉🏻  user.xml 로그인 </summary>
+  
+```java
+        <select id="findByLoginDto" resultType="com.tenco.tencoshop.repository.model.User">
+		select * from user_tb
+		where username=#{username}
+	</select>
+```
+</details>
+<details>
+<summary> 👉🏻 user.xml 회원가입 </summary>
+  
+```java
+        <select id="findDuplicatedId" resultType="int">
+		select count(*) from user_tb
+		where username = #{username}
+	</select>
+```
+</details>
+<details>
+<summary> 👉🏻 user.xml 회원 정보 이미지 수정 </summary>
+  
+```java
+        <update id="updateUserInfoImage">
+		update user_tb set
+		image=#{image}
+		where id=#{id}
+	</update>
+```
+</details>
+<details>
+<summary> 👉🏻 user.xml 회원 정보 수정 </summary>
+  
+```java
+	<update id="updateUserInfo">
+		update user_tb set
+		email=#{email},
+		password=#{password},
+		last_name=#{lastName},
+		tel=#{tel}
+		where id=#{id}
+	</update>
+```
+</details>
+<details>
+<summary> 👉🏻 user.xml 회원 탈퇴 </summary>
+  
+```java
+	<update id="deleteUser">
+		update user_tb set
+		withdraw = 0,
+		username=#{id}000
+		where id = #{id}
+	</update>
+```
+</details>
+
 <br>
 
 ### 2️⃣ 상품 구매 및 장바구니
@@ -1017,13 +1362,6 @@ body {
   - 장바구니에 담은 상품은 바로 구매가 가능합니다.
 - 관리자는 작성된 후기에 답글을 남길 수 있습니다.
 
-<details>
-<summary> 👉🏻   </summary>
-  
-```java
-
-```
-</details>
 
 <br>
 
