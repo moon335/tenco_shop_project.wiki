@@ -899,7 +899,7 @@
 <summary> 👉🏻 shop.jsp  </summary>
   
 ```java
-<div class="page">
+         <div class="page">
          <c:choose>
             <c:when test="${currentPage==1}">
             </c:when>
@@ -926,7 +926,7 @@
 <summary> 👉🏻 productController.java </summary>
   
 ```java
-// 브랜드 전체 보기 페이지 들어가기
+        // 브랜드 전체 보기 페이지 들어가기
 	@GetMapping("/brandPage")
 	public String brandPage(@RequestParam(required = false) Integer currentPage,
 			@RequestParam(required = false) Integer begin, @RequestParam(required = false) Integer range, Model model) {
@@ -956,7 +956,7 @@
 <summary> 👉🏻 productService.java </summary>
   
 ```java
-// 브랜드 모두 보기
+        // 브랜드 모두 보기
 	public List<BrandResponseDto> readBrandAll(Integer begin, Integer range) {
 		List<BrandResponseDto> responseProductList = productRepository.findBrandAll(begin, range);
 		return responseProductList;
@@ -972,7 +972,7 @@
 <summary> 👉🏻 product.xml  </summary>
   
 ```java
-<select id="findBrandAll" resultType="com.tenco.tencoshop.dto.BrandResponseDto">
+        <select id="findBrandAll" resultType="com.tenco.tencoshop.dto.BrandResponseDto">
 		select *
 		from brand_tb
 		limit #{begin},
@@ -995,10 +995,46 @@
 - 페이지가 너무 많아 상품을 찾기 힘들 때 검색 기능을 이용할 수 있습니다.
 
 <details>
-<summary> 👉🏻   </summary>
+<summary> 👉🏻search.jsp  </summary>
   
 ```java
-
+   <div class="search-container">
+      <form action="/product/search-proc" method = "get">
+      <div class="search">
+        <input type="text" id="search" name="title" placeholder="브랜드명,모델명 등"> 
+            <input type="hidden" id="search" name="currentPage" value="1"> 
+            <input type="hidden" id="search" name="begin" value="0"> 
+            <input type="hidden" id="search" name="range" value="8" >
+            <input type="submit" value="검색">
+      </div>
+      <div class="producct">
+         </div>
+      </form>
+   </div>
+```
+</details>
+<details>
+<summary> 👉🏻 searchProc </summary>
+  
+```java
+	<div class="search-container">
+		<form action="/product/search-proc" method="get">
+			<div class="search">
+				<input type="text" id="search" name="title" placeholder="브랜드명,모델명 등"> <input type="hidden" id="search" name="currentPage" value="1"> <input type="hidden" id="search" name="begin"
+					value="0"> <input type="hidden" id="search" name="range" value="8"> <input type="submit" value="검색">
+			</div>
+		</form>
+	</div>
+	<div class="product">
+		<c:forEach var="list" items="${list}">
+			<div class="product-search">
+				<a href="/product/prod-info/${list.modelNumber}"><img class="img" src="/static/images/prodImages/${list.imgRoute}" width="210" height="250"/></a>
+				<p>${list.engName}</p>
+				<p>${list.korName}</p>
+				<p>${list.purchaseFormat()}원</p>
+			</div>
+		</c:forEach>
+	</div>
 ```
 </details>
 
