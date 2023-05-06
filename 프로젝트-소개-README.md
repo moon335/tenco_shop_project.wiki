@@ -1126,6 +1126,25 @@
 <summary> 👉🏻 notice.jsp </summary>
   
 ```java
+<%
+LoginResponseDto user = (LoginResponseDto) session.getAttribute("principal");
+if (user != null) {
+	String role = user.getRole();
+	if (role.equals("admin")) {
+%>
+<%@ include file="/WEB-INF/view/layout/adminHeader.jsp"%>
+<%
+} else {
+%>
+<%@ include file="/WEB-INF/view/layout/header.jsp"%>
+<%
+}
+} else {
+%>
+<%@ include file="/WEB-INF/view/layout/header.jsp"%>
+<%
+}
+%>
 <div class="container">
 	<%
 	if (user == null || user.getRole().equals("user")) {
@@ -1161,6 +1180,25 @@
 <summary> 👉🏻 faq.jsp </summary>
   
 ```java
+<%
+LoginResponseDto user = (LoginResponseDto) session.getAttribute("principal");
+if (user != null) {
+	String role = user.getRole();
+	if (role.equals("admin")) {
+%>
+<%@ include file="/WEB-INF/view/layout/adminHeader.jsp"%>
+<%
+} else {
+%>
+<%@ include file="/WEB-INF/view/layout/header.jsp"%>
+<%
+}
+} else {
+%>
+<%@ include file="/WEB-INF/view/layout/header.jsp"%>
+<%
+}
+%>
 <div class="container">
 		<c:choose>
 			<c:when test="${principal.role eq 'admin'}">
