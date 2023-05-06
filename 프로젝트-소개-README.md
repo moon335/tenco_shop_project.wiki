@@ -1037,6 +1037,49 @@
 	</div>
 ```
 </details>
+<details>
+<summary> 👉🏻 productController.java </summary>
+  
+```java
+// 검색 페이지
+	@GetMapping("/search")
+	public String search() {
+
+		return "/product/search";
+	}
+
+	@GetMapping("/search-proc")
+	public String searchProduct(@RequestParam(required = false) String title,
+			@RequestParam(required = false) Integer currentPage, @RequestParam(required = false) Integer begin,
+			@RequestParam(required = false) Integer range, Model model) {
+		List<ProductResponseDto> list = productService.searchProduct(title, begin, range);
+		Double productCount = productService.readProductCount(title);
+		Double count = Math.ceil(productCount);
+		Integer page = (int) Math.ceil(count / 8);
+		Integer startPage = currentPage - 5;
+		if (startPage <= 0) {
+			startPage = 1;
+		}
+		Integer endPage = startPage + 9;
+		if (endPage >= page) {
+			endPage = page;
+		}
+		model.addAttribute("currentPage", currentPage);
+		model.addAttribute("page", page);
+		model.addAttribute("startPage", startPage);
+		model.addAttribute("endPage", endPage);
+		model.addAttribute("title", title);
+		model.addAttribute("page", page);
+		if (list.isEmpty()) {
+			model.addAttribute("list", null);
+		} else {
+			model.addAttribute("list", list);
+		}
+		return "/product/searchProc";
+	}
+```
+</details>
+
 
 <br>
 
