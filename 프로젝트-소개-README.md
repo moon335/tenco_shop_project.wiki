@@ -1123,13 +1123,113 @@
 
 
 <details>
-<summary> 👉🏻   </summary>
+<summary> 👉🏻 notice.jsp </summary>
   
 ```java
-
+<div class="container">
+	<%
+	if (user == null || user.getRole().equals("user")) {
+	%>
+	<div class="side-menu">
+		<h2 class="side-menu-title">고객센터</h2>
+		<div class="side-menu-list">
+			<a href="list">공지사항</a> <a href="faq">자주 묻는 질문</a>
+		</div>
+	</div>
+	<%
+	}
+	%>
+	<div class="content-area">
+		<div class="content-title-border">
+			<h3>공지사항</h3>
+		</div>
+		<div class="customer-notice">
+			<c:forEach var="list" items="${list}">
+				<li><a href="/notice/${list.id}">[${list.categoryName}]
+						${list.title}</a></li>
+			</c:forEach>
+		</div>
+		<c:if test="${principal.role eq 'admin'}">
+			<button onclick="location.href='/notice/noticeForm'">글쓰기</button>
+			<button onclick="location.href='/notice/deleteForm'">삭제하기</button>
+		</c:if>
+	</div>
+</div>
 ```
 </details>
+<details>
+<summary> 👉🏻 faq.jsp </summary>
+  
+```java
+<div class="container">
+		<c:choose>
+			<c:when test="${principal.role eq 'admin'}">
+			</c:when>
+			<c:otherwise>
+				<div class="side-menu">
+					<h2 class="side-menu-title">고객센터</h2>
+					<div class="side-menu-list">
+						<a href="list">공지사항</a> <a href="faq">자주 묻는 질문</a>
+					</div>
+				</div>
+			</c:otherwise>
+		</c:choose>
+		<div class="content-area">
+			<div class="content-title-border">
+				<h3>자주 묻는 질문(FAQ)</h3>
+			</div>
+			<div class="search-faq">
+				<form action="/notice/findProc" method="get">
+					<input type="text" name="find" placeholder="검색">
+				</form>
+			</div>
+			<div class="category-list-table">
+				<table>
+					<tr>
+						<td class="category-list">
+							<button type="submit" name="category" value="all" onclick="location.href='/notice/categorySelect'">전체</button>
+						</td>
+						<td class="category-list">
+							<button type="submit" name="category" value="이용정책" onclick="location.href='/notice/categorySelect?type=이용정책'">이용정책</button>
+						</td>
+						<td class="category-list">
+							<button type="submit" name="category" value="공통" onclick="location.href='/notice/categorySelect?type=공통'">공통</button>
+						</td>
+						<td class="category-list">
+							<button type="submit" name="category" value="구매" onclick="location.href='/notice/categorySelect?type=구매'">구매</button>
+						</td>
 
+					</tr>
+				</table>
+			</div>
+			<div class="customer-notice">
+				<c:forEach var="faqList" items="${faqList}">
+					<div class="faqTitle" id="show-${faqList.id}">
+						<ul class="show">
+							<li>[${faqList.category}] ${faqList.title}</li>
+							<li><span class="material-symbols-outlined">expand_more</span></li>
+						</ul>
+					</div>
+					<div class="faqContent">
+						<p id="hide-${faqList.id}">${faqList.content}</p>
+					</div>
+				</c:forEach>
+			</div>
+		</div>
+	</div>
+	<script>
+		$(document).ready(function() {
+			$('[id^="show-"]').each(function() {
+				let id = $(this).attr("id");
+				let num = id.split("-")[1];
+				$(this).click(function() {
+					$("#hide-" + num).toggle();
+				});
+			});
+		});
+	</script>
+```
+</details>
 ## 🚀 합성 이미지
 
   <table border="0" >
