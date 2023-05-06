@@ -896,13 +896,95 @@
 - 페이지를 숫자를 눌러 편하게 이동할 수 있습니다.
 
 <details>
-<summary> 👉🏻   </summary>
+<summary> 👉🏻 shop.jsp  </summary>
   
 ```java
-
+<div class="page">
+         <c:choose>
+            <c:when test="${currentPage==1}">
+            </c:when>
+            <c:otherwise>
+               <a href="/shopCategorySelect?currentPage=1&type=${type}&begin=${8*(1-1)}&range=8"><p><</p></a>
+            </c:otherwise>
+         </c:choose>
+         <c:forEach var="i" begin="${startPage}" end="${endPage}">
+            <a href="/shopCategorySelect?currentPage=${i}&type=${type}&begin=${8*(i-1)}&range=8"><p>${i}</p></a>
+         </c:forEach>
+         <c:choose>
+            <c:when test="${currentPage==page}">
+            </c:when>
+            <c:otherwise>
+               <a href="/shopCategorySelect?currentPage=${page}&type=${type}&begin=${8*(page-1)}&range=8"><p>></p></a>
+            </c:otherwise>
+         </c:choose>
+      </div>
+   </div>
+</div>
 ```
 </details>
+<details>
+<summary> 👉🏻 productController.java </summary>
+  
+```java
+// 브랜드 전체 보기 페이지 들어가기
+	@GetMapping("/brandPage")
+	public String brandPage(@RequestParam(required = false) Integer currentPage,
+			@RequestParam(required = false) Integer begin, @RequestParam(required = false) Integer range, Model model) {
+		List<BrandResponseDto> brandList = productService.readBrandAll(begin, range);
+		Double productCount = productService.readBrandAllCount();
+		Double count = Math.ceil(productCount);
+		Integer page = (int) Math.ceil(count / 8);
+		Integer startPage = currentPage - 5;
+		if (startPage <= 0) {
+			startPage = 1;
+		}
+		Integer endPage = startPage + 9;
+		if (endPage >= page) {
+			endPage = page;
+		}
+		model.addAttribute("currentPage", currentPage);
+		model.addAttribute("page", page);
+		model.addAttribute("startPage", startPage);
+		model.addAttribute("endPage", endPage);
+		model.addAttribute("page", page);
+		model.addAttribute("brandList", brandList);
+		return "/user/brandPage";
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 productService.java </summary>
+  
+```java
+// 브랜드 모두 보기
+	public List<BrandResponseDto> readBrandAll(Integer begin, Integer range) {
+		List<BrandResponseDto> responseProductList = productRepository.findBrandAll(begin, range);
+		return responseProductList;
+	}
+	// 브랜드 모두 보기 카운터
+	public Double readBrandAllCount() {
+		Double responseProductListCount = productRepository.findBrandAllCount();
+		return responseProductListCount;
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 product.xml  </summary>
+  
+```java
+<select id="findBrandAll" resultType="com.tenco.tencoshop.dto.BrandResponseDto">
+		select *
+		from brand_tb
+		limit #{begin},
+		#{range}
+	</select>
 
+	<select id="findBrandAllCount" resultType="Double">
+		select count(*)
+		from brand_tb
+	</select>
+```
+</details>
 <br>
 
 ### 4️⃣ 검색 기능
