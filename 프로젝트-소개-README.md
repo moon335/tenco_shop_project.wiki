@@ -1079,7 +1079,32 @@
 	}
 ```
 </details>
-
+<details>
+<summary> 👉🏻 productService.java </summary>
+  
+```java
+	// 제품 검색 기능
+	@Transactional
+	public List<ProductResponseDto> searchProduct(String title, Integer begin, Integer range) {
+		title = "%" + title + "%";
+		List<ProductResponseDto> list = productRepository.findProduct(title, begin, range);
+		return list;
+	}
+```
+</details>
+<details>
+<summary> 👉🏻 product.xml </summary>
+  
+```java
+	<select id="findProduct" resultType="com.tenco.tencoshop.dto.ProductResponseDto">
+		select * from product_tb where kor_name LIKE #{title} OR
+		eng_name LIKE
+		#{title}
+		group by eng_name
+		limit #{begin}, #{range}
+	</select>
+```
+</details>
 
 <br>
 
